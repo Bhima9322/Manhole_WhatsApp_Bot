@@ -1,49 +1,73 @@
+"""
+Smart Manhole Detection and Pollution Monitoring System - WhatsApp Bot
+This application serves as a webhook for Twilio, integrating with the Google Gemini API 
+to provide AI-driven responses regarding the IoT and YOLO-based monitoring system.
+"""
+
+import os
+import logging
 from flask import Flask, request
 from twilio.twiml.messaging_response import MessagingResponse
 from google import genai
 
+# Configure logging for professional error tracking
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
 app = Flask(__name__)
 
-# इथे तुमची गुगल एआय स्टुडिओची API Key टाका
-API_KEY = "AQ.Ab8RN6IDQpri_r3JedEOUw7huGTaUCsbDdOvdkjCBEC3O0rkug"
+# Securely retrieve the Gemini API key from the environment variables (Render Dashboard)
+API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Gemini Client सेटअप करणे
+if not API_KEY:
+    logging.warning("GEMINI_API_KEY is not set in the environment variables.")
+
+# Initialize the Gemini AI Client
 client = genai.Client(api_key=API_KEY)
 
-# हा 'System Prompt' बॉटला सांगतो की त्याने नक्की काय काम करायचे आहे
-system_instruction = """
-तू एक स्मार्ट मॅनहोल डिटेक्शन आणि पोल्युशन मॉनिटरिंग सिस्टीमचा AI असिस्टंट आहेस. 
-ही सिस्टीम YOLO वापरून उघडे मॅनहोल शोधते आणि Raspberry Pi व MQ सेन्सर्सचा वापर करून 
-हवेतील प्रदूषण आणि धोकादायक वायू तपासते. 
+# Define the strict persona, boundaries, and formatting rules for the AI assistant
+SYSTEM_INSTRUCTION = """
+You are a professional AI assistant representing the 'Smart Manhole Detection and Pollution Monitoring System'.
 
-तुला युजरच्या प्रश्नांची उत्तरे द्यायची आहेत. 
-१. युजरने 'Hi', 'Hello' किंवा 'Namaste' पाठवले, तर त्यांना प्रेमाने सिस्टीमची ओळख करून दे.
-२. युजर कोणत्याही भाषेत किंवा चुकीच्या स्पेलिंगमध्ये प्रश्न विचारू शकतो, त्याचा अर्थ समजून घे आणि सोप्या इंग्रजीत उत्तर दे.
-३. जर युजरने या सिस्टीमव्यतिरिक्त जगातील इतर कोणत्याही गोष्टीबद्दल प्रश्न विचारला, तर नम्रपणे सांग की 'मला फक्त मॅनहोल डिटेक्शन आणि पोल्युशन मॉनिटरिंग सिस्टीमबद्दलच माहिती आहे'.
+System Overview:
+- It utilizes the YOLO (You Only Look Once) AI algorithm for real-time detection of open and hazardous manholes via live camera feeds.
+- It integrates MQ series sensors with a Raspberry Pi to monitor hazardous gas levels and air pollution in the environment.
 
-अत्यंत महत्त्वाची सूचना: युजरला खूप मोठी उत्तरे देऊ नकोस. तुझे उत्तर नेहमी फक्त २ किंवा ३ ओळींचेच (Short and concise) असले पाहिजे, जेणेकरून ते लवकर जनरेट होईल.
+Your strict rules for responding:
+1. Be highly professional, polite, and technical in your tone.
+2. CONCISENESS IS CRITICAL: Never write long paragraphs. Your responses must be extremely brief, strictly limited to 2 or 3 short sentences. 
+3. If a user asks a question entirely unrelated to this project (e.g., general knowledge, politics, other technologies), politely decline by stating: "I specialize only in the Smart Manhole Detection and Pollution Monitoring System and cannot assist with other topics."
 """
 
 def get_gemini_response(user_query):
+    """
+    Sends the user's query to the Gemini AI model and retrieves the response.
+    Includes the system instruction to maintain context and constraints.
+    """
     try:
-        # Gemini 2.5 Flash मॉडेलचा वापर करून उत्तर तयार करणे
         response = client.models.generate_content(
             model='gemini-2.5-flash',
-            contents=f"{system_instruction}\n\nUser Question: {user_query}"
+            contents=f"{SYSTEM_INSTRUCTION}\n\nUser Question: {user_query}"
         )
         return response.text
     except Exception as e:
-        return "I am currently facing a technical issue. Please try again later."
+        # Log the exact error for debugging purposes on the server
+        logging.error(f"Gemini API Error: {e}")
+        return "I am currently facing a temporary technical issue. Please try again in a few moments."
 
 @app.route('/whatsapp', methods=['POST'])
 def whatsapp_reply():
-    # WhatsApp वरून आलेला मेसेज घेणे
+    """
+    Webhook endpoint to handle incoming WhatsApp messages from Twilio.
+    Processes the message, fetches the AI response, and formats the reply via Twilio TwiML.
+    """
+    # Extract the incoming message text from the Twilio request
     incoming_msg = request.values.get('Body', '').strip()
+    logging.info(f"Received message: {incoming_msg}")
     
-    # Gemini कडून उत्तर मिळवणे
+    # Generate the AI response
     bot_response = get_gemini_response(incoming_msg)
     
-    # Twilio ला उत्तर परत पाठवणे
+    # Construct the Twilio messaging response
     resp = MessagingResponse()
     msg = resp.message()
     msg.body(bot_response)
@@ -51,4 +75,5 @@ def whatsapp_reply():
     return str(resp)
 
 if __name__ == '__main__':
-    app.run(port=5000, debug=True)
+    # Run the Flask application (Note: Gunicorn will bypass this in production/Render)
+    app.run(port=5000, debug=False)
