@@ -24,3 +24,9 @@ This project is a smart city infrastructure solution designed to enhance public 
 2. Install the required dependencies:
    ```bash
    pip install -r requirements.txt
+
+
+
+
+   [Click Here to Watch Project Video]
+   https://drive.google.com/file/d/1IQ3xHqGGwh50t756sBLW9t5MnHMbTVXW/view?usp=drive_link
