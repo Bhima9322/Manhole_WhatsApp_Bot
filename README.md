@@ -28,5 +28,5 @@ This project is a smart city infrastructure solution designed to enhance public 
 
 
 
-   [Click Here to Watch Project Video]
-   https://drive.google.com/file/d/1IQ3xHqGGwh50t756sBLW9t5MnHMbTVXW/view?usp=drive_link
+[Click Here to Watch Project Video]
+https://drive.google.com/file/d/1IQ3xHqGGwh50t756sBLW9t5MnHMbTVXW/view?usp=drive_link
